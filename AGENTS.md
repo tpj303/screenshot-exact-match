@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## App architecture
+- Use Cloud Auth accounts without application tables for this milestone; the shell only needs the verified user's email.
+- Keep signed-in pages under the client-only `_authenticated` layout; browser sessions cannot be read during SSR.
+- Keep one auth subscriber in the root provider and clear query state before sign-out; this prevents stale protected content.
+- Reusable feature components use PascalCase filenames; route filenames follow TanStack's required conventions.
