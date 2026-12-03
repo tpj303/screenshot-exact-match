@@ -1,5 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, Plane } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
@@ -12,7 +12,7 @@ export function AuthForm({ signup = false }: { signup?: boolean }) {
  const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
  const [showPassword, setShowPassword] = useState(false); const [busy, setBusy] = useState(false);
  const [error, setError] = useState(''); const [confirmed, setConfirmed] = useState(false);
- useEffect(() => { if (user) void navigate({ to: '/app', replace: true }); }, [user, navigate]);
+ useEffect(() => { if (user) void navigate('/app', { replace: true }); }, [user, navigate]);
  async function submit(event: FormEvent<HTMLFormElement>) {
   event.preventDefault(); setBusy(true); setError('');
   try {
@@ -20,7 +20,7 @@ export function AuthForm({ signup = false }: { signup?: boolean }) {
     ? await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin } })
     : await supabase.auth.signInWithPassword({ email: email.trim(), password });
    if (result.error) { setError(result.error.message); return; }
-   if (postSignupDestination(Boolean(result.data.session))) await navigate({ to: '/app', replace: true });
+   if (postSignupDestination(Boolean(result.data.session))) await navigate('/app', { replace: true });
    else setConfirmed(true);
   } catch { setError('Unable to connect. Please try again.'); }
   finally { setBusy(false); }

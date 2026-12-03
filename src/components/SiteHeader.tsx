@@ -1,4 +1,5 @@
-import { Link, useNavigate, useRouteContext } from '@tanstack/react-router';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Plane, ArrowUpRight, LogOut } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -6,7 +7,7 @@ import { useAccount } from './AuthProvider';
 import { supabase } from '@/integrations/supabase/client';
 export function SiteHeader({ dashboard = false }: { dashboard?: boolean }) {
  const { user, loading } = useAccount();
- const { queryClient } = useRouteContext({ from: '__root__' });
+ const queryClient = useQueryClient();
  const navigate = useNavigate();
  const [busy, setBusy] = useState(false);
  const [error, setError] = useState('');
@@ -15,7 +16,7 @@ export function SiteHeader({ dashboard = false }: { dashboard?: boolean }) {
   await queryClient.cancelQueries(); queryClient.clear();
   const { error: failure } = await supabase.auth.signOut();
   if (failure) { setError(failure.message); setBusy(false); return; }
-  await navigate({ to: '/auth', replace: true }); setBusy(false);
+  await navigate('/auth', { replace: true }); setBusy(false);
  }
  return <header className="site-header site-width">
   <Link to="/" className="brand"><span className="brand-mark"><Plane size={19} /></span><span>Flight Price Notifier<div className="brand-subtitle">機票降價通知</div></span></Link>
