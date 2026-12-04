@@ -1,26 +1,44 @@
-import { Bell, ArrowUpRight } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
+import { PlanCard } from "@/components/PlanCard";
 import { useAccount } from "@/components/AuthProvider";
 import { useDocumentHead } from "@/lib/use-document-head";
+import { listSubscriptions, PLANS, saveSubscription, type Plan } from "@/lib/flight-api";
 
 export default function Dashboard() {
   const { user } = useAccount();
+  const queryClient = useQueryClient();
   useDocumentHead({
     title: "Your Dashboard | Flight Price Notifier",
     meta: [
       {
         name: "description",
-        content: "Your Flight Price Notifier route dashboard. 航線追蹤儀表板即將上線。",
+        content: "Pick a route and a target price. 選擇航線與目標價，降價時寄信通知你。",
       },
       { property: "og:title", content: "Your Dashboard | Flight Price Notifier" },
       {
         property: "og:description",
-        content: "Your dashboard is coming soon. 航線追蹤儀表板即將上線。",
+        content: "Track Taipei–Tokyo and Taipei–Seoul fares. 追蹤台北飛東京、首爾的票價。",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
     ],
+  });
+
+  const email = user?.email ?? "";
+  const subscriptionsKey = ["subscriptions", email] as const;
+
+  const subscriptions = useQuery({
+    queryKey: subscriptionsKey,
+    queryFn: () => listSubscriptions(email),
+    enabled: Boolean(email),
+  });
+
+  const save = useMutation({
+    mutationFn: ({ plan, targetPrice }: { plan: Plan; targetPrice: number }) =>
+      saveSubscription({ email, plan_name: plan.name, target_price: targetPrice }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: subscriptionsKey }),
   });
 
   // ProtectedRoute only renders this route once `user` is set, but guard
@@ -34,18 +52,26 @@ export default function Dashboard() {
         <p className="section-label">YOUR TRAVEL SPACE</p>
         <h1>Hi {user.email}</h1>
         <p className="section-subtitle">機票降價通知 · Your dashboard</p>
-        <section className="dashboard-empty">
-          <div className="dashboard-symbol">
-            <Bell size={32} />
+
+        <section aria-labelledby="plans-heading" className="plans">
+          <h2 id="plans-heading" className="plans-heading">
+            選擇航線，設定目標價 <span>Pick a route and a target price</span>
+          </h2>
+          {subscriptions.isError && (
+            <p role="alert" className="auth-error">
+              無法載入你的訂閱，請稍後重試。 {subscriptions.error.message}
+            </p>
+          )}
+          <div className="plan-grid">
+            {PLANS.map((plan) => (
+              <PlanCard
+                key={plan.name}
+                plan={plan}
+                subscription={subscriptions.data?.find((item) => item.route === plan.route)}
+                onSave={(targetPrice) => save.mutateAsync({ plan, targetPrice })}
+              />
+            ))}
           </div>
-          <span className="eyebrow text-muted-foreground">
-            <ArrowUpRight size={13} /> COMING SOON
-          </span>
-          <h2>你的航線追蹤儀表板即將上線</h2>
-          <p>你的航線追蹤儀表板即將上線 — 下一個里程碑會加上訂閱航線的功能。</p>
-          <p className="mt-4">
-            Your dashboard is coming soon. Route-subscription will be added in the next milestone.
-          </p>
         </section>
       </main>
       <SiteFooter />
