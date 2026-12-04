@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { useAccount } from "@/components/AuthProvider";
 import { useDocumentHead } from "@/lib/use-document-head";
-import tokyoPhoto from "@/assets/tokyo-twilight.jpg";
+import heroArt from "@/assets/dragonfly-dusk.jpg";
 
 const features = [
   {
@@ -54,10 +54,10 @@ export default function Index() {
         <section className="hero">
           <img
             className="hero-photo"
-            src={tokyoPhoto}
-            alt="Tokyo skyline at twilight, with Tokyo Tower and Mount Fuji on the horizon"
-            width={1920}
-            height={1024}
+            src={heroArt}
+            alt="Two softly glowing dragonflies drifting across a dusk sky that fades from deep green-black to blue and blush pink"
+            width={816}
+            height={1330}
             fetchPriority="high"
           />
           <div className="hero-content enter">
