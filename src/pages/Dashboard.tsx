@@ -83,7 +83,12 @@ export default function Dashboard() {
       <main className="dashboard site-width enter">
         <p className="section-label">YOUR TRAVEL SPACE</p>
         <h1>Hi {user.email}</h1>
-        <p className="section-subtitle">機票降價通知 · Your dashboard</p>
+        <p className="section-subtitle">
+          選擇航線並設定目標價，達標時我們會寄 Email 通知你。
+          <br />
+          Pick a route and set a target price — we&apos;ll email you when a fare drops to your
+          budget.
+        </p>
 
         {purchase === "success" && (
           <p role="status" className="purchase-notice" data-tone="success">
