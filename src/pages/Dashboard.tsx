@@ -1,9 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { PlanCard } from "@/components/PlanCard";
 import { useAccount } from "@/components/AuthProvider";
 import { useDocumentHead } from "@/lib/use-document-head";
-import { listSubscriptions, PLANS, saveSubscription, type Plan } from "@/lib/flight-api";
+import {
+  cancelSubscription,
+  listSubscriptions,
+  PLANS,
+  saveSubscription,
+  startCheckout,
+  statusOf,
+  type Plan,
+} from "@/lib/flight-api";
 
 export default function Dashboard() {
   const { user } = useAccount();
@@ -29,15 +38,38 @@ export default function Dashboard() {
   const email = user?.email ?? "";
   const subscriptionsKey = ["subscriptions", email] as const;
 
+  // ECPay sends the browser back with ?purchase=success|failed. Activation arrives via a
+  // server-to-server callback, so right after a successful payment keep refreshing until
+  // the pending row flips to active.
+  const [searchParams] = useSearchParams();
+  const purchase = searchParams.get("purchase");
+
   const subscriptions = useQuery({
     queryKey: subscriptionsKey,
     queryFn: () => listSubscriptions(email),
     enabled: Boolean(email),
+    refetchInterval: (query) =>
+      purchase === "success" &&
+      query.state.data?.some((item) => statusOf(item) === "pending_payment")
+        ? 2000
+        : false,
   });
 
   const save = useMutation({
     mutationFn: ({ plan, targetPrice }: { plan: Plan; targetPrice: number }) =>
       saveSubscription({ email, plan_name: plan.name, target_price: targetPrice }),
+    onSuccess: (result) => {
+      if (result.kind === "checkout") {
+        // Unpaid plan: hand the browser to ECPay's cashier (the page navigates away).
+        startCheckout(result.html);
+        return;
+      }
+      return queryClient.invalidateQueries({ queryKey: subscriptionsKey });
+    },
+  });
+
+  const cancel = useMutation({
+    mutationFn: (plan: Plan) => cancelSubscription({ email, route: plan.route }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: subscriptionsKey }),
   });
 
@@ -52,6 +84,19 @@ export default function Dashboard() {
         <p className="section-label">YOUR TRAVEL SPACE</p>
         <h1>Hi {user.email}</h1>
         <p className="section-subtitle">機票降價通知 · Your dashboard</p>
+
+        {purchase === "success" && (
+          <p role="status" className="purchase-notice" data-tone="success">
+            付款完成，謝謝你！訂閱啟用後就會開始寄降價通知。 Payment received — your plan activates
+            in a moment.
+          </p>
+        )}
+        {purchase === "failed" && (
+          <p role="alert" className="purchase-notice" data-tone="failed">
+            付款未完成，沒有扣款。你可以在下方點「完成付款」重試。 Payment did not go through — you
+            were not charged.
+          </p>
+        )}
 
         <section aria-labelledby="plans-heading" className="plans">
           <h2 id="plans-heading" className="plans-heading">
@@ -68,7 +113,10 @@ export default function Dashboard() {
                 key={plan.name}
                 plan={plan}
                 subscription={subscriptions.data?.find((item) => item.route === plan.route)}
-                onSave={(targetPrice) => save.mutateAsync({ plan, targetPrice })}
+                onSave={async (targetPrice) => {
+                  await save.mutateAsync({ plan, targetPrice });
+                }}
+                onCancel={() => cancel.mutateAsync(plan)}
               />
             ))}
           </div>
